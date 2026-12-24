@@ -10,6 +10,7 @@
 		B200000000000000000000B2 /* DiscStatsApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000000000000000000B1 /* DiscStatsApp.swift */; };
 		B400000000000000000000B4 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B300000000000000000000B3 /* ContentView.swift */; };
 		B600000000000000000000B6 /* Scanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = B500000000000000000000B5 /* Scanner.swift */; };
+		D800000000000000000000D8 /* Disk.swift in Sources */ = {isa = PBXBuildFile; fileRef = D700000000000000000000D7 /* Disk.swift */; };
 		B800000000000000000000B8 /* FileNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = B700000000000000000000B7 /* FileNode.swift */; };
 		BA00000000000000000000BA /* TreemapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B900000000000000000000B9 /* TreemapView.swift */; };
 		BC00000000000000000000BC /* AboutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB00000000000000000000BB /* AboutView.swift */; };
@@ -25,6 +26,7 @@
 		B100000000000000000000B1 /* DiscStatsApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiscStatsApp.swift; sourceTree = "<group>"; };
 		B300000000000000000000B3 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		B500000000000000000000B5 /* Scanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Scanner.swift; sourceTree = "<group>"; };
+		D700000000000000000000D7 /* Disk.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Disk.swift; sourceTree = "<group>"; };
 		B700000000000000000000B7 /* FileNode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileNode.swift; sourceTree = "<group>"; };
 		B900000000000000000000B9 /* TreemapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TreemapView.swift; sourceTree = "<group>"; };
 		BB00000000000000000000BB /* AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutView.swift; sourceTree = "<group>"; };
@@ -68,6 +70,7 @@
 				B100000000000000000000B1 /* DiscStatsApp.swift */,
 				B300000000000000000000B3 /* ContentView.swift */,
 				B500000000000000000000B5 /* Scanner.swift */,
+				D700000000000000000000D7 /* Disk.swift */,
 				B700000000000000000000B7 /* FileNode.swift */,
 				B900000000000000000000B9 /* TreemapView.swift */,
 				BB00000000000000000000BB /* AboutView.swift */,
@@ -160,6 +163,7 @@
 				B200000000000000000000B2 /* DiscStatsApp.swift in Sources */,
 				B400000000000000000000B4 /* ContentView.swift in Sources */,
 				B600000000000000000000B6 /* Scanner.swift in Sources */,
+				D800000000000000000000D8 /* Disk.swift in Sources */,
 				B800000000000000000000B8 /* FileNode.swift in Sources */,
 				BA00000000000000000000BA /* TreemapView.swift in Sources */,
 				BC00000000000000000000BC /* AboutView.swift in Sources */,
