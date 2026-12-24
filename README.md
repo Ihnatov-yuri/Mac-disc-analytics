@@ -56,8 +56,8 @@ Built with SwiftUI for macOS 13 (Ventura) and later.
 You need **Xcode 15+** (the project targets macOS 13).
 
 ```bash
-git clone https://github.com/Ihnatov-yuri/Macos-Disk-Analitycs.git
-cd Macos-Disk-Analitycs
+git clone https://github.com/Ihnatov-yuri/Mac-disc-analytics.git
+cd Mac-disc-analytics
 open DiscStats.xcodeproj
 ```
 
