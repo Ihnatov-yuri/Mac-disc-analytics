@@ -102,7 +102,10 @@ enum Scanner {
                                  progress: ScanProgress,
                                  counter: inout Counter) -> FileNode? {
         let fm = FileManager.default
-        let name = url.lastPathComponent.isEmpty ? url.path : url.lastPathComponent
+        let isFilesystemRoot = url.path == "/"
+        let name = isFilesystemRoot
+            ? (try? url.resourceValues(forKeys: [.volumeNameKey]))?.volumeName ?? "/"
+            : url.lastPathComponent
 
         if progress.cancelled {
             return FileNode(url: url, name: name, isDirectory: false, size: 0, parent: parent)
@@ -149,10 +152,17 @@ enum Scanner {
 
         let node = FileNode(url: url, name: name, isDirectory: true, size: 0, parent: parent)
         let keys: [URLResourceKey] = [.isDirectoryKey, .isSymbolicLinkKey, .totalFileAllocatedSizeKey, .fileSizeKey]
-        guard let contents = try? fm.contentsOfDirectory(at: url,
+        guard var contents = try? fm.contentsOfDirectory(at: url,
                                                          includingPropertiesForKeys: keys,
                                                          options: []) else {
             return node
+        }
+
+        // Everything in /Users, /Applications and so on is also reachable under
+        // /System/Volumes/Data, and only the first path counts. Visit /System
+        // last so the space shows up under the folders people know.
+        if isFilesystemRoot {
+            contents = contents.filter { $0.path != "/System" } + contents.filter { $0.path == "/System" }
         }
 
         var total: Int64 = 0

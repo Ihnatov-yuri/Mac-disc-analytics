@@ -24,6 +24,9 @@ Built with SwiftUI for macOS 13 (Ventura) and later.
   video blue, images green, audio amber, documents and code graphite,
   archives and installers crimson. The selected item is the one orange
   cell.
+- **Whole-disk view** — *Choose Disk* lists your Mac's disk and any other
+  mounted drive. A scan shows the disk's total, used and free space, how much
+  of the used space is in the map, and which folders take the most.
 - **Hover and select details** — side panel shows the path, percentage of
   the current folder, and the top 8 children. Status bar at the bottom
   echoes whatever the cursor is over.
@@ -35,7 +38,7 @@ Built with SwiftUI for macOS 13 (Ventura) and later.
   are counted only once, so totals match Finder's *Get Info*.
 - **Stays on your Mac's own disk** — network shares, external drives and
   mounted disk images are left out of a scan. To scan one, pick it directly
-  with *Choose Folder*.
+  with *Choose Disk* or *Choose Folder*.
 - **Cancellable, progress‑reporting scanner** running on a background
   queue. The UI stays responsive on million‑file scans.
 - **Keyboard shortcuts:**
@@ -102,6 +105,8 @@ DiscStats/
 ├── TreemapView.swift    – Canvas‑based squarified treemap + file categories
 ├── Scanner.swift        – Background recursive scanner, inode dedup,
 │                          progress reporting, cancellation
+├── Disk.swift           – Mounted drives, their capacity, and the disk
+│                          summary bar
 ├── FileNode.swift       – Tree node model (URL, size, children, parent,
 │                          cached itemCount)
 ├── AboutView.swift      – About panel UI

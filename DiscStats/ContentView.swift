@@ -3,6 +3,7 @@ import AppKit
 
 struct ContentView: View {
     @StateObject private var progress = ScanProgress()
+    @StateObject private var diskList = DiskList()
     @State private var currentNode: FileNode? = nil
     @State private var path: [FileNode] = []
     @State private var selectedNode: FileNode? = nil
@@ -29,6 +30,7 @@ struct ContentView: View {
                 hoveredNode = nil
             }
         }
+        .onChange(of: progress.dataVersion) { _ in diskList.refresh() }
         .alert("Move to Trash?", isPresented: $showDeleteConfirm, presenting: selectedNode) { node in
             Button("Move to Trash", role: .destructive) { moveToTrash(node) }
             Button("Cancel", role: .cancel) { }
@@ -76,6 +78,24 @@ struct ContentView: View {
 
     private var toolbarRow: some View {
         HStack(spacing: AppMetric.xs) {
+            Menu {
+                ForEach(diskList.disks) { disk in
+                    Button {
+                        startScan(url: disk.url)
+                    } label: {
+                        Label("\(disk.name): \(disk.free.formattedSize) free of \(disk.total.formattedSize)",
+                              systemImage: disk.symbol)
+                    }
+                }
+            } label: {
+                Label("Choose Disk", systemImage: "internaldrive")
+            }
+            .menuStyle(.button)
+            .buttonStyle(.lit(.ghost, size: .compact))
+            .fixedSize()
+            .disabled(progress.isScanning || diskList.disks.isEmpty)
+            .help("Scan a whole disk and see its total, used and free space")
+
             Button {
                 pickFolder()
             } label: {
@@ -168,23 +188,35 @@ struct ContentView: View {
         if progress.isScanning {
             scanningView
         } else if let current = currentNode {
-            HSplitView {
-                treemapPanel(current: current)
-                    .padding([.leading, .vertical], AppMetric.m)
-                    .padding(.trailing, AppMetric.s)
-                    .frame(minWidth: 500)
-                sidePanel
-                    .padding([.trailing, .vertical], AppMetric.m)
-                    .padding(.leading, AppMetric.s)
-                    .frame(minWidth: 270, idealWidth: 320, maxWidth: 420)
+            VStack(spacing: 0) {
+                if let root = progress.root, let disk = diskList.disk(at: root.url) {
+                    DiskSummary(disk: disk, mapped: root.size)
+                        .padding(AppMetric.l)
+                        .litPanel(lift: .one, radius: AppMetric.radiusPanel)
+                        .padding([.horizontal, .top], AppMetric.m)
+                }
+                splitView(current: current)
             }
-            // Only re-key on tree mutations (delete). Plain drill/back navigation
-            // updates the node prop in place so the split view + side panel don't
-            // tear down — that was the main source of switching lag.
-            .id(progress.dataVersion)
         } else {
             emptyState
         }
+    }
+
+    private func splitView(current: FileNode) -> some View {
+        HSplitView {
+            treemapPanel(current: current)
+                .padding([.leading, .vertical], AppMetric.m)
+                .padding(.trailing, AppMetric.s)
+                .frame(minWidth: 500)
+            sidePanel
+                .padding([.trailing, .vertical], AppMetric.m)
+                .padding(.leading, AppMetric.s)
+                .frame(minWidth: 270, idealWidth: 320, maxWidth: 420)
+        }
+        // Only re-key on tree mutations (delete). Plain drill/back navigation
+        // updates the node prop in place so the split view + side panel don't
+        // tear down — that was the main source of switching lag.
+        .id(progress.dataVersion)
     }
 
     private var scanningView: some View {
@@ -220,29 +252,42 @@ struct ContentView: View {
         .padding(AppMetric.l)
     }
 
-    /// One sentence on what will appear, and one action. No illustration.
+    /// The Mac's own disk with its totals, and one main action. No illustration.
     private var emptyState: some View {
         VStack(alignment: .leading, spacing: AppMetric.m) {
             Text("See where your disk space goes")
                 .font(AppFont.display(26, weight: .bold))
                 .tracking(-0.6)
                 .foregroundStyle(AppColor.ink)
-            Text("Choose a folder and DiscStats maps everything inside it. Each rectangle is a file or folder, sized by the space it takes. Click one to inspect it, double-click a folder to drill in.")
+            Text("Scan your disk or a single folder and DiscStats maps everything inside it. Each rectangle is a file or folder, sized by the space it takes. Click one to inspect it, double-click a folder to drill in.")
                 .font(AppFont.text(15))
                 .foregroundStyle(AppColor.ink3)
                 .lineSpacing(3)
                 .fixedSize(horizontal: false, vertical: true)
-            Button {
-                pickFolder()
-            } label: {
-                Label("Choose Folder…", systemImage: "folder.badge.plus")
+            if let disk = diskList.startup {
+                Hairline()
+                DiskSummary(disk: disk)
             }
-            .buttonStyle(.lit(.primary, size: .large))
-            .keyboardShortcut("o", modifiers: .command)
+            HStack(spacing: AppMetric.s) {
+                if let disk = diskList.startup {
+                    Button {
+                        startScan(url: disk.url)
+                    } label: {
+                        Label("Scan \(disk.name)", systemImage: disk.symbol)
+                    }
+                    .buttonStyle(.lit(.primary, size: .large))
+                }
+                Button {
+                    pickFolder()
+                } label: {
+                    Label("Choose Folder…", systemImage: "folder.badge.plus")
+                }
+                .buttonStyle(.lit(diskList.startup == nil ? .primary : .secondary, size: .large))
+            }
             .padding(.top, AppMetric.s)
         }
         .padding(AppMetric.xl + 8)
-        .frame(maxWidth: 520, alignment: .leading)
+        .frame(maxWidth: 600, alignment: .leading)
         .litPanel(lift: .two, radius: 16)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(AppMetric.l)
@@ -428,8 +473,58 @@ struct ContentView: View {
         }
     }
 
+    /// What takes the space in the folder on screen. Click a row to select it.
+    private func spaceBreakdown(of folder: FileNode) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("What’s taking space")
+                .font(AppFont.display(17, weight: .bold))
+                .tracking(-0.3)
+                .foregroundStyle(AppColor.ink)
+                .padding(.bottom, AppMetric.s)
+            Hairline()
+            ForEach(Array(folder.children.filter { $0.size > 0 }.prefix(8))) { child in
+                let share = Double(child.size) / Double(folder.size)
+                Button {
+                    selectedNode = child
+                } label: {
+                    VStack(alignment: .leading, spacing: 5) {
+                        HStack(spacing: AppMetric.s) {
+                            Text(child.name)
+                                .font(AppFont.text(13))
+                                .foregroundStyle(AppColor.ink2)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                            Spacer(minLength: AppMetric.s)
+                            Text(child.size.formattedSize)
+                                .font(AppFont.display(12.5).monospacedDigit())
+                                .foregroundStyle(AppColor.ink)
+                            Text(String(format: "%.1f%%", share * 100))
+                                .font(AppFont.display(12.5).monospacedDigit())
+                                .foregroundStyle(AppColor.ink3)
+                                .frame(width: 46, alignment: .trailing)
+                        }
+                        GeometryReader { geo in
+                            Capsule()
+                                .fill(FileCategory(node: child).fill)
+                                .frame(width: max(2, geo.size.width * CGFloat(min(share, 1))))
+                        }
+                        .frame(height: 4)
+                    }
+                    .padding(.vertical, 7)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                Hairline()
+            }
+        }
+        .padding(.bottom, AppMetric.s)
+    }
+
     private var placeholderPanel: some View {
         VStack(alignment: .leading, spacing: AppMetric.m) {
+            if let current = currentNode, current.size > 0 {
+                spaceBreakdown(of: current)
+            }
             Text("Nothing selected")
                 .font(AppFont.display(17, weight: .bold))
                 .tracking(-0.3)
