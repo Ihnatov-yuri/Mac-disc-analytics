@@ -33,6 +33,9 @@ Built with SwiftUI for macOS 13 (Ventura) and later.
 - **Inode‑level dedup** — APFS firmlinks (e.g. `/Users` and
   `/System/Volumes/Data/Users` point to the same inodes) and hard links
   are counted only once, so totals match Finder's *Get Info*.
+- **Stays on your Mac's own disk** — network shares, external drives and
+  mounted disk images are left out of a scan. To scan one, pick it directly
+  with *Choose Folder*.
 - **Cancellable, progress‑reporting scanner** running on a background
   queue. The UI stays responsive on million‑file scans.
 - **Keyboard shortcuts:**

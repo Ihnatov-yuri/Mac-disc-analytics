@@ -37,6 +37,7 @@ enum Scanner {
             var counter = Counter(start: start)
             let node = scanSync(url: url,
                                 parent: nil,
+                                parentDev: nil,
                                 progress: progress,
                                 counter: &counter)
             let wasCancelled = progress.cancelled
@@ -60,6 +61,7 @@ enum Scanner {
         var start: Date = Date()
         var seen: Set<InodeKey> = []
         var duplicates: Int = 0
+        var foreignDevices: [Int32: Bool] = [:]
     }
 
     /// A (device, inode) pair uniquely identifies a filesystem object on macOS.
@@ -78,15 +80,39 @@ enum Scanner {
         return InodeKey(dev: st.st_dev, ino: st.st_ino)
     }
 
+    /// Whether a mount point leads off this Mac's internal storage: a network
+    /// share, an external drive, or a disk image (whose backing file is already
+    /// counted where it's stored). Internal system volumes such as Preboot, VM
+    /// and Recovery are not foreign. The answer is cached per device.
+    private static func isForeignVolume(url: URL, dev: Int32, counter: inout Counter) -> Bool {
+        if let known = counter.foreignDevices[dev] { return known }
+        let vals = try? url.resourceValues(forKeys: [.volumeIsLocalKey, .volumeIsInternalKey])
+        // volumeIsInternal is nil for network shares and disk images.
+        let foreign = vals?.volumeIsLocal != true || vals?.volumeIsInternal != true
+        counter.foreignDevices[dev] = foreign
+        return foreign
+    }
+
+    /// Returns nil for mounted volumes the scan should leave out. The scan root
+    /// has no `parentDev`, so a network or external drive chosen directly is
+    /// still scanned.
     private static func scanSync(url: URL,
                                  parent: FileNode?,
+                                 parentDev: Int32?,
                                  progress: ScanProgress,
-                                 counter: inout Counter) -> FileNode {
+                                 counter: inout Counter) -> FileNode? {
         let fm = FileManager.default
         let name = url.lastPathComponent.isEmpty ? url.path : url.lastPathComponent
 
         if progress.cancelled {
             return FileNode(url: url, name: name, isDirectory: false, size: 0, parent: parent)
+        }
+
+        // A device change means we're at a mount point.
+        let key = inodeKey(at: url.path)
+        if let key, let parentDev, key.dev != parentDev,
+           isForeignVolume(url: url, dev: key.dev, counter: &counter) {
+            return nil
         }
 
         var isDir: ObjCBool = false
@@ -103,7 +129,7 @@ enum Scanner {
         // Dedup by (device, inode). Catches APFS firmlinks (so e.g. /Users and
         // /System/Volumes/Data/Users don't both count), hard links, and any
         // other situation where two paths resolve to the same on-disk object.
-        if let key = inodeKey(at: url.path) {
+        if let key {
             let inserted = counter.seen.insert(key).inserted
             if !inserted {
                 counter.duplicates += 1
@@ -135,7 +161,8 @@ enum Scanner {
         children.reserveCapacity(contents.count)
         for child in contents {
             if progress.cancelled { break }
-            let childNode = scanSync(url: child, parent: node, progress: progress, counter: &counter)
+            guard let childNode = scanSync(url: child, parent: node, parentDev: key?.dev,
+                                           progress: progress, counter: &counter) else { continue }
             total += childNode.size
             totalItems += childNode.itemCount
             children.append(childNode)
